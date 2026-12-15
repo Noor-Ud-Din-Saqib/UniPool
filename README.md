@@ -1,0 +1,112 @@
+# UniPool
+
+A student carpooling app using Bootstrap 5, vanilla JavaScript, Express, MySQL, Docker, Kubernetes, GitHub Actions, Prometheus, Grafana, Loki, and Promtail.
+
+## Features
+
+Students register and log in, search rides, offer and manage rides, request seats, accept or reject requests for their own rides, view and cancel their bookings, and update their profiles. Each account can both drive and book. Pending requests do not reserve seats; acceptance and cancellation change seat counts in database transactions. Legacy rides and bookings remain in MySQL; they have no account owner until manually assigned. Legacy bookings with `confirmed` status become `accepted`.
+
+```text
+Browser → Express UI/API → MySQL
+             ↓ /metrics
+        Prometheus → Grafana
+App logs → Promtail → Loki → Grafana
+GitHub Actions → GHCR → self-hosted runner → Minikube
+```
+
+The app code is in `src/`, the schema in `database/`, container files in `docker/` and `docker-compose.yml`, Kubernetes manifests in `k8s/`, observability in `monitoring/`, CI/CD in `.github/workflows/`, and tests in `test/` and `scripts/`.
+
+## Local development
+
+Use Node 20+ and MySQL 8.4. Create the database using `mysql -u root -p < database/schema.sql`. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and a random `JWT_SECRET` of at least 32 characters. For HTTPS, also set `COOKIE_SECURE=true`. Run:
+
+```bash
+npm ci
+npm run lint
+npm test
+npm start
+```
+
+The app runs at <http://localhost:3000>. On startup it checks and upgrades old tables without deleting data. The auth token is a 12-hour JWT in an HttpOnly, SameSite=Strict cookie; use HTTPS and `COOKIE_SECURE=true` for an Internet-facing deployment. Logout clears the cookie. This MVP has no password reset or email verification.
+
+## Docker Compose
+
+```bash
+cp .env.example .env
+# Edit .env: set unique DB_PASSWORD and MYSQL_ROOT_PASSWORD and a random JWT_SECRET (32+ characters)
+sudo docker compose up --build -d
+sudo docker compose ps
+```
+
+Open <http://localhost:3000/health> to check database readiness. MySQL data persists in the `mysql_data` volume. Do not run `docker compose down -v` if you want to keep it. On an existing volume, the application migration runs automatically at startup. Docker's initialization SQL runs only when the volume is new.
+
+## API
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Register with `name`, `email`, `phone`, `university`, `password`, `confirm_password` |
+| POST | `/api/auth/login` | Log in with `email`, `password` |
+| POST | `/api/auth/logout` | Clear session cookie |
+| GET | `/api/auth/me` | Current user |
+| GET, PUT | `/api/users/profile` | View or update own name, phone, university |
+| GET | `/api/rides?start=&destination=&date=` | Search available rides |
+| POST | `/api/rides` | Offer a ride (login required) |
+| GET | `/api/rides/:id` | Ride details |
+| PUT, DELETE | `/api/rides/:id` | Edit or cancel own ride |
+| GET | `/api/rides/my` | Own offered rides |
+| POST | `/api/rides/:id/join` | Request seats; status starts pending |
+| GET | `/api/bookings/my` | Own bookings |
+| GET | `/api/bookings/requests` | Requests for own offered rides |
+| PUT | `/api/bookings/:id/accept` | Accept request; deduct seats |
+| PUT | `/api/bookings/:id/reject` | Reject request |
+| PUT | `/api/bookings/:id/cancel` | Cancel own booking; restore accepted seats |
+| GET | `/health`, `/metrics` | Health/version and Prometheus metrics |
+
+Ride input: `start_location`, `destination`, `travel_date` (`YYYY-MM-DD`), `departure_time` (`HH:MM`), `total_seats` (1–8), `price_per_seat`, `vehicle_details`, and optional `description`. Booking input: `seats_requested` and optional `message`. Errors use 400 for validation, 401 for missing login, 403 for ownership, 404 for missing records, and 409 for conflicts.
+
+## Tests
+
+`npm run lint && npm test` runs syntax and API checks. Once the upgraded Docker app is running, `npm run test:integration` tests three students registering, profile updates, ride management, requests, acceptance, rejection, cancellation, seat counts, concurrent acceptance for the last seat, duplicate requests, and ownership restrictions through real HTTP and MySQL. It creates test accounts and cancelled test rides in the database. If the app is elsewhere, set `TEST_BASE_URL`.
+
+## Kubernetes on Minikube
+
+Install Minikube and kubectl, and publish the image to GHCR. The initial manifest uses `ghcr.io/noor-ud-din-saqib/unipool:latest`. Make the GHCR package public, or add an image pull secret to the app Deployment. Use HTTPS for any non-local deployment and set `COOKIE_SECURE=true` in the ConfigMap only when TLS is configured.
+
+```bash
+minikube start --memory=6144 --cpus=4
+minikube addons enable ingress
+kubectl create secret generic unipool-secret --from-literal=DB_PASSWORD='YOUR_DB_PASSWORD' --from-literal=MYSQL_ROOT_PASSWORD='YOUR_ROOT_PASSWORD' --from-literal=JWT_SECRET='A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS'
+kubectl create secret generic grafana-secret --from-literal=ADMIN_PASSWORD='YOUR_GRAFANA_PASSWORD'
+kubectl create configmap unipool-schema --from-file=schema.sql=database/schema.sql
+kubectl apply -f k8s/configmap.yaml -f k8s/mysql-pvc.yaml -f k8s/mysql-service.yaml -f k8s/mysql-deployment.yaml
+kubectl rollout status deployment/mysql --timeout=180s
+kubectl apply -f k8s/app-service.yaml -f k8s/app-deployment.yaml
+kubectl rollout status deployment/unipool --timeout=180s
+minikube service unipool --url
+```
+
+`k8s/secret.yaml` only documents the required keys and contains dummy values; do not apply it. On an existing MySQL volume, the app migrates automatically. On a new volume, the schema ConfigMap initializes the tables. To debug: `kubectl get pods` and `kubectl logs deployment/unipool`.
+
+## CI/CD and live version verification
+
+The GitHub Actions workflow lints, tests, builds the image, and scans it with Trivy on pushes and pull requests. A `main` push publishes `latest` and the commit SHA to GHCR with `GITHUB_TOKEN`. Deployment needs a self-hosted runner with `minikube` label and `kubectl` access to your Minikube cluster. Set repository variable `ENABLE_MINIKUBE_DEPLOY=true` after configuring the runner, initial manifests, and secrets. The job updates the app to the immutable SHA image and checks the rollout. A GitHub-hosted runner cannot reach your local Minikube automatically.
+
+To demonstrate live change: confirm the footer shows `UniPool - Version 1.0.0`; change `package.json` to `1.0.1` and run `npm install --package-lock-only`; set `VERSION_LABEL=UniPool - Version 1.0.1 - Live Change Verified` in the Kubernetes ConfigMap or change the default label in `src/server.js`; commit and push to `main`; verify `ci`, `publish`, and `deploy` jobs; check `kubectl get deployment unipool -o jsonpath='{.spec.template.spec.containers[0].image}'` ends with the new SHA; refresh the app and confirm the footer text and `/health` version. If you use the ConfigMap label, restart the Deployment after applying it.
+
+## Monitoring and logs
+
+```bash
+kubectl apply -f monitoring/prometheus-config.yaml -f monitoring/prometheus-deployment.yaml
+kubectl apply -f monitoring/loki-config.yaml -f monitoring/loki-deployment.yaml
+kubectl apply -f monitoring/promtail-config.yaml -f monitoring/promtail-deployment.yaml
+kubectl apply -f monitoring/grafana-deployment.yaml
+kubectl port-forward service/prometheus 9090:9090
+# Separate terminal:
+kubectl port-forward service/grafana 3001:3000
+```
+
+Prometheus targets: <http://localhost:9090/targets>. Grafana: <http://localhost:3001> (`admin` plus your Grafana Secret password). Prometheus and Loki data sources are provisioned. Import `monitoring/grafana-dashboard.json`. The dashboard includes request rate, response time, error rate, availability, CPU, memory, and Loki logs. Promtail reads Kubernetes pod logs. Prometheus alert `HighHTTPErrorRate` fires after 5xx errors exceed 5% for two minutes. CPU and memory panels depend on cluster cAdvisor access.
+
+## Team contributions
+
+Suggested split: app/database, Docker/Kubernetes, CI/CD, and monitoring/docs. Use branches and pull requests; run lint, tests, and the live workflow before merging.

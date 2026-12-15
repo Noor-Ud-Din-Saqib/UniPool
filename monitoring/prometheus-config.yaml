@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    rule_files: [/etc/prometheus/alerts.yml]
+    scrape_configs:
+      - job_name: unipool
+        static_configs:
+          - targets: ['unipool:3000']
+      - job_name: kubernetes-cadvisor
+        scheme: https
+        kubernetes_sd_configs:
+          - role: node
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        relabel_configs:
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
+  alerts.yml: |
+    groups:
+      - name: unipool
+        rules:
+          - alert: HighHTTPErrorRate
+            expr: sum(rate(unipool_http_errors_total[2m])) / clamp_min(sum(rate(unipool_http_requests_total[2m])), 0.001) > 0.05
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: UniPool HTTP 5xx rate exceeds 5%

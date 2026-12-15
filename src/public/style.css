@@ -1,0 +1,1 @@
+body{color:#17324d;background:#f7fbff}.hero{background:linear-gradient(120deg,#0756ad,#1f88d6)}.card{border:0;border-radius:1rem}.ride-card{height:100%;transition:transform .15s,box-shadow .15s}.ride-card:hover{transform:translateY(-2px);box-shadow:0 .5rem 1.2rem #174b8320}.route{font-size:1.15rem;font-weight:700}.muted{color:#60768c}#toast{z-index:1100;max-width:360px}

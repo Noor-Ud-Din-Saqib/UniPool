@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: unipool-config
+data:
+  DB_HOST: mysql
+  DB_USER: unipool
+  DB_NAME: unipool
+  PORT: "3000"

@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unipool
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: unipool
+  template:
+    metadata:
+      labels:
+        app: unipool
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/noor-ud-din-saqib/unipool:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: unipool-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: unipool-secret
+                  key: DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: unipool-secret
+                  key: JWT_SECRET
+          readinessProbe:
+            httpGet: {path: /health, port: 3000}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 3000}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
