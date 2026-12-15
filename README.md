@@ -70,7 +70,7 @@ Ride input: `start_location`, `destination`, `travel_date` (`YYYY-MM-DD`), `depa
 
 ## Kubernetes on Minikube
 
-Install Minikube and kubectl, and publish the image to GHCR. The initial manifest uses `ghcr.io/noor-ud-din-saqib/unipool:latest`. Make the GHCR package public, or add an image pull secret to the app Deployment. Use HTTPS for any non-local deployment and set `COOKIE_SECURE=true` in the ConfigMap only when TLS is configured.
+Install Minikube and kubectl on a machine with at least 8 GiB of RAM for the full app and monitoring stack, and publish the image to GHCR. The current development laptop has about 3.2 GiB of RAM, so the 6 GiB Minikube command below cannot run there. Use a stronger machine or VM for this step. The initial manifest uses `ghcr.io/noor-ud-din-saqib/unipool:latest`. Make the GHCR package public, or add an image pull secret to the app Deployment. Use HTTPS for any non-local deployment and set `COOKIE_SECURE=true` in the ConfigMap only when TLS is configured.
 
 ```bash
 minikube start --memory=6144 --cpus=4
