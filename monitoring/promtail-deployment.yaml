@@ -13,6 +13,9 @@ spec:
         - name: promtail
           image: grafana/promtail:3.5.1
           args: [-config.file=/etc/promtail/promtail.yml]
+          env:
+            - name: HOSTNAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
           volumeMounts:
             - {name: config, mountPath: /etc/promtail}
             - {name: logs, mountPath: /var/log/pods, readOnly: true}
