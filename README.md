@@ -79,7 +79,7 @@ bash scripts/codespace-cluster.sh
 bash scripts/codespace-deploy.sh
 ```
 
-The deployment script creates fresh Kubernetes Secrets locally in the Codespace, applies MySQL, UniPool, Prometheus, Loki, Promtail, and Grafana, and checks the app health endpoint. In the Codespace **Ports** tab, change port 3000 visibility to **Public** and copy its URL for the demo. To inspect Grafana, run `kubectl port-forward service/grafana 3001:3000 --address 0.0.0.0` and forward port 3001; the admin password can be read with `kubectl get secret grafana-secret -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d`. Import `monitoring/grafana-dashboard.json` in Grafana. To inspect Prometheus, forward `service/prometheus` from 9090 to 9090.
+The deployment script creates fresh Kubernetes Secrets locally in the Codespace, applies MySQL, UniPool, Prometheus, Loki, Promtail, and Grafana, and checks the app health endpoint. In the Codespace **Ports** tab, change port 3000 visibility to **Public** and copy its URL for the demo. To inspect Grafana, run `kubectl port-forward service/grafana 3001:3000 --address 0.0.0.0` and forward port 3001; the admin password can be read with `kubectl get secret grafana-secret -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d`. The UniPool dashboard loads automatically at `/d/unipool-ops`. To inspect Prometheus, forward `service/prometheus` from 9090 to 9090.
 
 Codespaces stop after inactivity and have a 12-hour maximum active lifetime. Start the Codespace before evaluation and keep its Kubernetes cluster and runner active during the live change demonstration. The public URL works only while the Codespace is running. Codespaces usage counts against your GitHub allowance.
 
@@ -129,7 +129,7 @@ kubectl port-forward service/prometheus 9090:9090
 kubectl port-forward service/grafana 3001:3000
 ```
 
-Prometheus targets: <http://localhost:9090/targets>. Grafana: <http://localhost:3001> (`admin` plus your Grafana Secret password). Prometheus and Loki data sources are provisioned. Import `monitoring/grafana-dashboard.json`. The dashboard includes request rate, response time, error rate, availability, CPU, memory, and Loki logs. Promtail reads Kubernetes pod logs. Prometheus alert `HighHTTPErrorRate` fires after 5xx errors exceed 5% for two minutes. CPU and memory panels depend on cluster cAdvisor access.
+Prometheus targets: <http://localhost:9090/targets>. Grafana: <http://localhost:3001> (`admin` plus your Grafana Secret password). Prometheus and Loki data sources and the dashboard in `monitoring/grafana-dashboard.json` are provisioned. The dashboard includes request rate, response time, error rate, availability, CPU, memory, and Loki logs. Promtail reads Kubernetes pod logs. Prometheus alert `HighHTTPErrorRate` fires after 5xx errors exceed 5% for two minutes. CPU and memory panels depend on cluster cAdvisor access.
 
 ## Team contributions
 

@@ -21,6 +21,7 @@ kubectl rollout status deployment/unipool --timeout=240s
 kubectl apply -f monitoring/prometheus-config.yaml -f monitoring/prometheus-deployment.yaml
 kubectl apply -f monitoring/loki-config.yaml -f monitoring/loki-deployment.yaml
 kubectl apply -f monitoring/promtail-config.yaml -f monitoring/promtail-deployment.yaml
+kubectl create configmap grafana-dashboard --from-file=unipool.json=monitoring/grafana-dashboard.json --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f monitoring/grafana-deployment.yaml
 kubectl rollout status deployment/prometheus --timeout=240s
 kubectl rollout status deployment/loki --timeout=240s

@@ -7,6 +7,14 @@ data:
     datasources:
       - {name: Prometheus, type: prometheus, uid: prometheus, access: proxy, url: 'http://prometheus:9090', isDefault: true}
       - {name: Loki, type: loki, uid: loki, access: proxy, url: 'http://loki:3100'}
+  dashboards.yml: |
+    apiVersion: 1
+    providers:
+      - name: UniPool
+        type: file
+        updateIntervalSeconds: 10
+        options:
+          path: /var/lib/grafana/dashboards
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -26,11 +34,17 @@ spec:
           env:
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: grafana-secret, key: ADMIN_PASSWORD}}
-          volumeMounts: [{name: datasources, mountPath: /etc/grafana/provisioning/datasources}]
+          volumeMounts:
+            - {name: datasources, mountPath: /etc/grafana/provisioning/datasources}
+            - {name: dashboard-provider, mountPath: /etc/grafana/provisioning/dashboards}
+            - {name: dashboard-json, mountPath: /var/lib/grafana/dashboards}
           resources:
             requests: {cpu: 50m, memory: 128Mi}
             limits: {cpu: 500m, memory: 512Mi}
-      volumes: [{name: datasources, configMap: {name: grafana-datasources}}]
+      volumes:
+        - {name: datasources, configMap: {name: grafana-datasources, items: [{key: datasources.yml, path: datasources.yml}]}}
+        - {name: dashboard-provider, configMap: {name: grafana-datasources, items: [{key: dashboards.yml, path: dashboards.yml}]}}
+        - {name: dashboard-json, configMap: {name: grafana-dashboard}}
 ---
 apiVersion: v1
 kind: Service
