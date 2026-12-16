@@ -11,7 +11,7 @@ Browser → Express UI/API → MySQL
              ↓ /metrics
         Prometheus → Grafana
 App logs → Promtail → Loki → Grafana
-GitHub Actions → GHCR → self-hosted runner → Minikube
+GitHub Actions → GHCR → self-hosted runner → Kubernetes
 ```
 
 The app code is in `src/`, the schema in `database/`, container files in `docker/` and `docker-compose.yml`, Kubernetes manifests in `k8s/`, observability in `monitoring/`, CI/CD in `.github/workflows/`, and tests in `test/` and `scripts/`.
@@ -83,7 +83,14 @@ The deployment script creates fresh Kubernetes Secrets locally in the Codespace,
 
 Codespaces stop after inactivity and have a 12-hour maximum active lifetime. Start the Codespace before evaluation and keep its Kubernetes cluster and runner active during the live change demonstration. The public URL works only while the Codespace is running. Codespaces usage counts against your GitHub allowance.
 
-For automatic deployment, add a self-hosted GitHub Actions runner **inside the same Codespace** from repository **Settings → Actions → Runners → New self-hosted runner**. Follow GitHub's Linux x64 commands as the Codespace user, add the label `unipool-cluster` when configuring it, and keep `./run.sh` running in a terminal. Set repository variable `ENABLE_K8S_DEPLOY=true`. A push to `main` will then update the running Deployment to the published SHA image and verify the rollout. The runner and Codespace must be running when the push happens.
+For automatic deployment, register a self-hosted GitHub Actions runner **inside the same Codespace**. From your local terminal, after `gh auth refresh -h github.com -s codespace`, run:
+
+```bash
+gh api -X POST repos/Noor-Ud-Din-Saqib/UniPool/actions/runners/registration-token --jq .token | gh codespace ssh -c YOUR_CODESPACE_NAME -- 'bash /workspaces/UniPool/scripts/codespace-runner.sh'
+gh variable set ENABLE_K8S_DEPLOY --body true -R Noor-Ud-Din-Saqib/UniPool
+```
+
+The runner uses the `unipool-cluster` label. Its token is short lived and is passed through stdin; do not paste it into a file or chat. A push to `main` will then update the running Deployment to the published SHA image and verify the rollout. The runner and Codespace must be running when the push happens.
 
 ## Kubernetes on Minikube
 
