@@ -2,13 +2,14 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
 const unique = crypto.randomBytes(5).toString('hex');
-function client() { let cookie=''; return async (path,method='GET',body) => { const r=await fetch(base+path,{method,headers:{...(body?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined}); const set=r.headers.get('set-cookie'); if(set)cookie=set.split(';')[0]; const payload=await r.json(); return {status:r.status,body:payload}; }; }
+function client() { let cookie=''; return async (path,method='GET',body) => { const r=await fetch(base+path,{method,headers:{...(body?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined}); for(const set of r.headers.getSetCookie())if(set.startsWith('unipool_token='))cookie=set.split(';')[0]; const payload=await r.json(); return {status:r.status,body:payload}; }; }
 (async()=>{
   const a=client(),b=client(),c=client(),anon=client();
   const password='StrongPassword123!';
   for(const [student,name] of [[a,'Student A'],[b,'Student B'],[c,'Student C']]) { const r=await student('/api/auth/register','POST',{name,email:`${name.replace(' ','').toLowerCase()}-${unique}@example.test`,phone:'03000000000',university:'Test University',password,confirm_password:password}); assert.equal(r.status,201,JSON.stringify(r)); const login=await student('/api/auth/login','POST',{email:`${name.replace(' ','').toLowerCase()}-${unique}@example.test`,password}); assert.equal(login.status,200); }
   assert.equal((await anon('/api/bookings/my')).status,401);
-  const profile=await a('/api/users/profile','PUT',{name:'Student A Updated',phone:'03111111111',university:'Updated University'}); assert.equal(profile.status,200); assert.equal((await a('/api/users/profile')).body.name,'Student A Updated');
+  const profile=await a('/api/users/profile','PUT',{name:'Student A Updated',phone:'03111111111',university:'Updated University'}); assert.equal(profile.status,200,JSON.stringify(profile));
+  const updatedProfile=await a('/api/users/profile'); assert.equal(updatedProfile.status,200,JSON.stringify(updatedProfile)); assert.equal(updatedProfile.body.name,'Student A Updated',JSON.stringify(updatedProfile));
   const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
   const ride={start_location:'Integration Test Start',destination:'Integration Test Campus',travel_date:date,departure_time:'09:00',total_seats:3,price_per_seat:100,vehicle_details:'Test Car',description:'Integration test'};
   const created=await a('/api/rides','POST',ride); assert.equal(created.status,201,JSON.stringify(created)); const id=created.body.id;
