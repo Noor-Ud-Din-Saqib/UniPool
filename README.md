@@ -29,6 +29,8 @@ npm start
 
 The app runs at <http://localhost:3000>. On startup it checks and upgrades old tables without deleting data. The auth token is a 12-hour JWT in an HttpOnly, SameSite=Strict cookie; use HTTPS and `COOKIE_SECURE=true` for an Internet-facing deployment. Logout clears the cookie. This MVP has no password reset or email verification.
 
+MySQL 8.4 uses `caching_sha2_password` for new users. Docker Compose and the demo Kubernetes ConfigMap set `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` so the Node client can authenticate over their private container network. For deployment across an untrusted network, configure verified MySQL TLS and disable that setting.
+
 ## Docker Compose
 
 ```bash

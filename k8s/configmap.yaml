@@ -7,3 +7,4 @@ data:
   DB_USER: unipool
   DB_NAME: unipool
   PORT: "3000"
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
