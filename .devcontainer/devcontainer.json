@@ -1,0 +1,17 @@
+{
+  "name": "UniPool Kubernetes Lab",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "UniPool application", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "bash scripts/codespace-tools.sh"
+}

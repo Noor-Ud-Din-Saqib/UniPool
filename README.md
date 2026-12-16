@@ -68,6 +68,21 @@ Ride input: `start_location`, `destination`, `travel_date` (`YYYY-MM-DD`), `depa
 
 `npm run lint && npm test` runs syntax and API checks. Once the upgraded Docker app is running, `npm run test:integration` tests three students registering, profile updates, ride management, requests, acceptance, rejection, cancellation, seat counts, concurrent acceptance for the last seat, duplicate requests, and ownership restrictions through real HTTP and MySQL. It creates test accounts and cancelled test rides in the database. If the app is elsewhere, set `TEST_BASE_URL`.
 
+## Kubernetes in GitHub Codespaces
+
+The repository includes an 8 GiB, 2-core Codespace configuration with Docker inside Docker. It installs `kubectl` and `k3d` automatically. `k3d` runs a real single-node K3s Kubernetes cluster in Docker; it maps the UniPool NodePort to Codespace port 3000. Start a Codespace from the GitHub repository's **Code → Codespaces → Create codespace on main** menu, or use `gh codespace create -R Noor-Ud-Din-Saqib/UniPool -b main -m basicLinux32gb`. Then run inside its terminal:
+
+```bash
+bash scripts/codespace-cluster.sh
+bash scripts/codespace-deploy.sh
+```
+
+The deployment script creates fresh Kubernetes Secrets locally in the Codespace, applies MySQL, UniPool, Prometheus, Loki, Promtail, and Grafana, and checks the app health endpoint. In the Codespace **Ports** tab, change port 3000 visibility to **Public** and copy its URL for the demo. To inspect Grafana, run `kubectl port-forward service/grafana 3001:3000 --address 0.0.0.0` and forward port 3001; the admin password can be read with `kubectl get secret grafana-secret -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d`. Import `monitoring/grafana-dashboard.json` in Grafana. To inspect Prometheus, forward `service/prometheus` from 9090 to 9090.
+
+Codespaces stop after inactivity and have a 12-hour maximum active lifetime. Start the Codespace before evaluation and keep its Kubernetes cluster and runner active during the live change demonstration. The public URL works only while the Codespace is running. Codespaces usage counts against your GitHub allowance.
+
+For automatic deployment, add a self-hosted GitHub Actions runner **inside the same Codespace** from repository **Settings → Actions → Runners → New self-hosted runner**. Follow GitHub's Linux x64 commands as the Codespace user, add the label `unipool-cluster` when configuring it, and keep `./run.sh` running in a terminal. Set repository variable `ENABLE_K8S_DEPLOY=true`. A push to `main` will then update the running Deployment to the published SHA image and verify the rollout. The runner and Codespace must be running when the push happens.
+
 ## Kubernetes on Minikube
 
 Install Minikube and kubectl on a machine with at least 8 GiB of RAM for the full app and monitoring stack, and publish the image to GHCR. The current development laptop has about 3.2 GiB of RAM, so the 6 GiB Minikube command below cannot run there. Use a stronger machine or VM for this step. The initial manifest uses `ghcr.io/noor-ud-din-saqib/unipool:latest`. Make the GHCR package public, or add an image pull secret to the app Deployment. Use HTTPS for any non-local deployment and set `COOKIE_SECURE=true` in the ConfigMap only when TLS is configured.
@@ -89,7 +104,7 @@ minikube service unipool --url
 
 ## CI/CD and live version verification
 
-The GitHub Actions workflow lints, tests, builds the image, and scans it with Trivy on pushes and pull requests. A `main` push publishes `latest` and the commit SHA to GHCR with `GITHUB_TOKEN`. Deployment needs a self-hosted runner with `minikube` label and `kubectl` access to your Minikube cluster. Set repository variable `ENABLE_MINIKUBE_DEPLOY=true` after configuring the runner, initial manifests, and secrets. The job updates the app to the immutable SHA image and checks the rollout. A GitHub-hosted runner cannot reach your local Minikube automatically.
+The GitHub Actions workflow lints, tests, builds the image, and scans it with Trivy on pushes and pull requests. A `main` push publishes `latest` and the commit SHA to GHCR with `GITHUB_TOKEN`. Deployment needs a self-hosted runner with `unipool-cluster` label and `kubectl` access to the running Kubernetes cluster. Set repository variable `ENABLE_K8S_DEPLOY=true` after configuring the runner, initial manifests, and secrets. The job updates the app to the immutable SHA image and checks the rollout. A GitHub-hosted runner cannot reach your private Codespace or Minikube cluster automatically.
 
 To demonstrate live change: confirm the footer shows `UniPool - Version 1.0.0`; change `package.json` to `1.0.1` and run `npm install --package-lock-only`; set `VERSION_LABEL=UniPool - Version 1.0.1 - Live Change Verified` in the Kubernetes ConfigMap or change the default label in `src/server.js`; commit and push to `main`; verify `ci`, `publish`, and `deploy` jobs; check `kubectl get deployment unipool -o jsonpath='{.spec.template.spec.containers[0].image}'` ends with the new SHA; refresh the app and confirm the footer text and `/health` version. If you use the ConfigMap label, restart the Deployment after applying it.
 
