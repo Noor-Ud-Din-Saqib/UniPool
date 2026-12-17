@@ -13,6 +13,8 @@ function client() { let cookie=''; return async (path,method='GET',body) => { co
   const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
   const ride={start_location:'Integration Test Start',destination:'Integration Test Campus',travel_date:date,departure_time:'09:00',total_seats:3,price_per_seat:100,vehicle_details:'Test Car',description:'Integration test'};
   const created=await a('/api/rides','POST',ride); assert.equal(created.status,201,JSON.stringify(created)); const id=created.body.id;
+  const locations=await anon('/api/rides/locations'); assert.equal(locations.status,200); assert.ok(locations.body.starts.includes(ride.start_location)); assert.ok(locations.body.destinations.includes(ride.destination));
+  const search=await anon('/api/rides?start=%20INTEGRATION%20TEST%20START%20&destination=%20integration%20test%20campus%20'); assert.equal(search.status,200); assert.ok(search.body.some(r=>r.id===id));
   const edited=await a(`/api/rides/${id}`,'PUT',{...ride,vehicle_details:'Updated Test Car'}); assert.equal(edited.status,200); assert.equal((await a(`/api/rides/${id}`)).body.vehicle_details,'Updated Test Car');
   assert.equal((await a(`/api/rides/${id}/join`,'POST',{seats_requested:1})).status,403);
   assert.equal((await b(`/api/rides/${id}/join`,'POST',{seats_requested:4})).status,409);
