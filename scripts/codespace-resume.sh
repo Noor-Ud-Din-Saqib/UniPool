@@ -12,8 +12,11 @@ done
 kubectl get nodes --request-timeout=5s >/dev/null
 kubectl rollout status deployment/unipool --timeout=180s
 kubectl rollout status deployment/grafana --timeout=180s
-curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors \
-  http://localhost:3000/health
+if ! curl --fail --silent --retry 20 --retry-delay 3 --retry-all-errors \
+  http://localhost:3000/health; then
+  echo 'UniPool did not become healthy after the Codespace restart.' >&2
+  exit 1
+fi
 printf '\n'
 
 runner_dir="$HOME/actions-runner"
