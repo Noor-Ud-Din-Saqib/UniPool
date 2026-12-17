@@ -52,6 +52,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify cluster access
         run: kubectl get nodes
+      - name: Update Grafana dashboard
+        run: kubectl create configmap grafana-dashboard --from-file=unipool.json=monitoring/grafana-dashboard.json --dry-run=client -o yaml | kubectl apply -f -
       - name: Update image
         env:
           IMAGE: ${{ needs.publish.outputs.image }}

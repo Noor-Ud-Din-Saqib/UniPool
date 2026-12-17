@@ -81,7 +81,7 @@ bash scripts/codespace-deploy.sh
 
 The deployment script creates fresh Kubernetes Secrets locally in the Codespace, applies MySQL, UniPool, Prometheus, Loki, Promtail, and Grafana, and checks the app health endpoint. In the Codespace **Ports** tab, change port 3000 visibility to **Public** and copy its URL for the demo. To inspect Grafana, run `kubectl port-forward service/grafana 3001:3000 --address 0.0.0.0` and forward port 3001; the admin password can be read with `kubectl get secret grafana-secret -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d`. The UniPool dashboard loads automatically at `/d/unipool-ops`. To inspect Prometheus, forward `service/prometheus` from 9090 to 9090.
 
-Codespaces stop after inactivity and have a 12-hour maximum active lifetime. Start the Codespace before evaluation and keep its Kubernetes cluster and runner active during the live change demonstration. The public URL works only while the Codespace is running. Codespaces usage counts against your GitHub allowance.
+Codespaces stop after inactivity and have a 12-hour maximum active lifetime. Start the Codespace before evaluation. After a restart, run `bash scripts/codespace-resume.sh` in its terminal. This waits for Kubernetes, checks the app, restarts the existing deployment runner if needed, and forwards Grafana on port 3001. In the Codespaces **Ports** tab, make ports 3000 and 3001 **Public** again. The public URLs work only while the Codespace is running. Codespaces usage counts against your GitHub allowance.
 
 For automatic deployment, register a self-hosted GitHub Actions runner **inside the same Codespace**. From your local terminal, after `gh auth refresh -h github.com -s codespace`, run:
 
@@ -115,7 +115,7 @@ minikube service unipool --url
 
 The GitHub Actions workflow lints, tests, builds the image, and scans it with Trivy on pushes and pull requests. A `main` push publishes `latest` and the commit SHA to GHCR with `GITHUB_TOKEN`. Deployment needs a self-hosted runner with `unipool-cluster` label and `kubectl` access to the running Kubernetes cluster. Set repository variable `ENABLE_K8S_DEPLOY=true` after configuring the runner, initial manifests, and secrets. The job updates the app to the immutable SHA image and checks the rollout. A GitHub-hosted runner cannot reach your private Codespace or Minikube cluster automatically.
 
-To demonstrate live change: confirm the footer shows `UniPool - Version 1.0.0`; change `package.json` to `1.0.1` and run `npm install --package-lock-only`; set `VERSION_LABEL=UniPool - Version 1.0.1 - Live Change Verified` in the Kubernetes ConfigMap or change the default label in `src/server.js`; commit and push to `main`; verify `ci`, `publish`, and `deploy` jobs; check `kubectl get deployment unipool -o jsonpath='{.spec.template.spec.containers[0].image}'` ends with the new SHA; refresh the app and confirm the footer text and `/health` version. If you use the ConfigMap label, restart the Deployment after applying it.
+To demonstrate live change: confirm the footer shows `UniPool - Version 1.0.0`; run `npm version 1.0.1 --no-git-tag-version` to update `package.json` and `package-lock.json`; change the default label in `src/server.js` to add ` - Live Change Verified`; commit on a feature branch, open a pull request, and merge it after CI passes. Verify the `publish` and `deploy` jobs on the resulting `main` push. Check that `kubectl get deployment unipool -o jsonpath='{.spec.template.spec.containers[0].image}'` ends with the merged commit SHA, then refresh the app to confirm the footer and `/health` version. Keep the Codespace and its runner running throughout. The dashboard ConfigMap is also updated by the deployment job.
 
 ## Monitoring and logs
 
@@ -129,8 +129,8 @@ kubectl port-forward service/prometheus 9090:9090
 kubectl port-forward service/grafana 3001:3000
 ```
 
-Prometheus targets: <http://localhost:9090/targets>. Grafana: <http://localhost:3001> (`admin` plus your Grafana Secret password). Prometheus and Loki data sources and the dashboard in `monitoring/grafana-dashboard.json` are provisioned. The dashboard includes request rate, response time, error rate, availability, CPU, memory, and Loki logs. Promtail reads Kubernetes pod logs. Prometheus alert `HighHTTPErrorRate` fires after 5xx errors exceed 5% for two minutes. CPU and memory panels depend on cluster cAdvisor access.
+Prometheus targets: <http://localhost:9090/targets>. Grafana: <http://localhost:3001> (`admin` plus your Grafana Secret password). Prometheus and Loki data sources and the dashboard in `monitoring/grafana-dashboard.json` are provisioned. The dashboard includes request rate, P95 and P99 response times, error rate, availability, CPU, memory, and Loki logs. Promtail reads Kubernetes pod logs. Prometheus alert `HighHTTPErrorRate` fires after 5xx errors exceed 5% for two minutes. CPU and memory panels depend on cluster cAdvisor access.
 
-## Team contributions
+## Contributions
 
-Suggested split: app/database, Docker/Kubernetes, CI/CD, and monitoring/docs. Use branches and pull requests; run lint, tests, and the live workflow before merging.
+Noor-Ud-Din-Saqib is the sole repository contributor. The work covers the application and database, Docker and Kubernetes, CI/CD, monitoring, tests, and documentation. Future changes use feature branches and CI-checked pull requests. A second-person review requires an additional collaborator.
