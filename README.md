@@ -6,6 +6,8 @@ A student carpooling app using Bootstrap 5, vanilla JavaScript, Express, MySQL, 
 
 Students register and log in, search rides, offer and manage rides, request seats, accept or reject requests for their own rides, view and cancel their bookings, and update their profiles. Each account can both drive and book. Pending requests do not reserve seats; acceptance and cancellation change seat counts in database transactions. Legacy rides and bookings remain in MySQL; they have no account owner until manually assigned. Legacy bookings with `confirmed` status become `accepted`.
 
+Ride search and offer forms suggest locations from upcoming rides while still allowing free text. Search shows active filters and a clear action. Passengers see an in-app notice when a booking is accepted or rejected; the page checks for updates every 30 seconds while open and records which updates were viewed in that browser. This does not send email or phone notifications.
+
 ```text
 Browser → Express UI/API → MySQL
              ↓ /metrics
@@ -52,6 +54,7 @@ Open <http://localhost:3000/health> to check database readiness. MySQL data pers
 | GET | `/api/auth/me` | Current user |
 | GET, PUT | `/api/users/profile` | View or update own name, phone, university |
 | GET | `/api/rides?start=&destination=&date=` | Search available rides |
+| GET | `/api/rides/locations` | Starting point and destination suggestions from upcoming rides |
 | POST | `/api/rides` | Offer a ride (login required) |
 | GET | `/api/rides/:id` | Ride details |
 | PUT, DELETE | `/api/rides/:id` | Edit or cancel own ride |

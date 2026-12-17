@@ -66,6 +66,14 @@ app.get('/api/rides', optionalAuth, wrap(async (req, res) => {
   if (date) { sql += ' AND r.travel_date=?'; args.push(date); }
   const [rows] = await pool.execute(sql + ' ORDER BY r.travel_date,r.departure_time,r.id', args); res.json(rows);
 }));
+app.get('/api/rides/locations', wrap(async (req, res) => {
+  const where = "WHERE status='active' AND driver_id IS NOT NULL AND available_seats>0 AND travel_date>=CURDATE()";
+  const [[starts], [destinations]] = await Promise.all([
+    pool.query(`SELECT DISTINCT start_location AS name FROM rides ${where} ORDER BY name LIMIT 100`),
+    pool.query(`SELECT DISTINCT destination AS name FROM rides ${where} ORDER BY name LIMIT 100`)
+  ]);
+  res.json({ starts: starts.map(row => row.name), destinations: destinations.map(row => row.name) });
+}));
 app.get('/api/rides/my', auth, wrap(async (req, res) => { const [rows] = await pool.execute('SELECT * FROM rides WHERE driver_id=? ORDER BY created_at DESC', [req.user.id]); res.json(rows); }));
 app.post('/api/rides', auth, wrap(async (req, res) => {
   const r = req.body; if (!rideFields(r)) return fail(res, 400, 'Invalid ride details');

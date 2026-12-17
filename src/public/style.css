@@ -31,6 +31,8 @@ a:hover { color: var(--teal-dark); }
 .loading-copy { padding: 2rem; color: var(--muted); }
 .site-footer { padding: 1.7rem 0; color: #70808b; background: #fff; border-top: 1px solid var(--line); font-size: .86rem; }
 #notice { border-radius: .85rem; }
+.booking-updates { border: 1px solid #abd8d1; border-radius: .85rem; color: #164d4b; background: #e8f6f2; }
+.booking-updates .alert-link { color: #075f5d; }
 #content > * { animation: rise-in .38s ease-out both; }
 
 .landing-hero { position: relative; overflow: hidden; padding: clamp(2rem, 5vw, 4.75rem); border-radius: 1.6rem; color: #fff; background: radial-gradient(circle at 76% 16%, rgba(32, 161, 156, .48), transparent 35%), linear-gradient(125deg, #102e43 0%, #114252 54%, #0a6d6b 100%); }
@@ -84,9 +86,13 @@ a:hover { color: var(--teal-dark); }
 .search-panel .form-label { color: #466170; font-size: .82rem; font-weight: 700; }
 .search-panel .form-control { min-height: 2.75rem; border-color: #d5e2e5; border-radius: .65rem; }
 .search-panel .form-control:focus { border-color: #60b5ad; box-shadow: 0 0 0 .2rem rgba(8,125,123,.12); }
+.search-hint { color: var(--muted); font-size: .82rem; }
 .search-actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: end; }
 .result-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; color: var(--muted); font-size: .9rem; }
 .result-heading strong { color: var(--ink); }
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: -.35rem 0 1rem; }
+.filter-chip { padding: .35rem .65rem; border: 1px solid #c9e6df; border-radius: 999px; color: #12615f; background: #eaf7f3; font-size: .78rem; font-weight: 650; }
+.active-filters .btn-link { color: var(--teal-dark); font-size: .78rem; }
 .ride-card { height: 100%; padding: 1.35rem; transition: transform .18s ease, box-shadow .18s ease; }
 .ride-card:hover { transform: translateY(-4px); box-shadow: 0 16px 35px rgba(13, 63, 72, .1); }
 .ride-card-top { display: flex; justify-content: space-between; align-items: start; gap: .5rem; }
@@ -128,6 +134,7 @@ a:hover { color: var(--teal-dark); }
   .status-card { align-items: stretch; flex-direction: column; }
   .status-card-actions { align-items: start; flex-direction: row; justify-content: space-between; }
   .search-panel { padding: 1rem; }
+  .search-actions .btn { flex: 1 1 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
