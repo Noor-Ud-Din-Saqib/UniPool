@@ -32,7 +32,7 @@
     },
     {
       "id": 2,
-      "title": "HTTP Response Time",
+      "title": "HTTP Response Time (P95 / P99)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -44,10 +44,21 @@
         "x": 12,
         "y": 0
       },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
       "targets": [
         {
           "expr": "histogram_quantile(0.95, sum by (le) (rate(unipool_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "P95",
           "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(unipool_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "P99",
+          "refId": "B"
         }
       ]
     },
