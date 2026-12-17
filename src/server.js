@@ -61,8 +61,8 @@ app.get('/api/rides', optionalAuth, wrap(async (req, res) => {
   let sql = "SELECT r.id,r.driver_id,r.driver_name,r.start_location,r.destination,r.travel_date,r.departure_time,r.available_seats,r.total_seats,r.price_per_seat,r.vehicle_details,r.description,r.status FROM rides r WHERE r.status='active' AND r.driver_id IS NOT NULL AND r.available_seats>0 AND r.travel_date>=CURDATE()";
   const args = [];
   if (req.user) { sql += ' AND (r.driver_id IS NULL OR r.driver_id<>?)'; args.push(req.user.id); }
-  if (start) { sql += ' AND LOWER(r.start_location) LIKE LOWER(?)'; args.push(`%${start}%`); }
-  if (destination) { sql += ' AND LOWER(r.destination) LIKE LOWER(?)'; args.push(`%${destination}%`); }
+  if (start) { sql += ' AND LOWER(r.start_location) LIKE LOWER(?)'; args.push(`%${start.trim()}%`); }
+  if (destination) { sql += ' AND LOWER(r.destination) LIKE LOWER(?)'; args.push(`%${destination.trim()}%`); }
   if (date) { sql += ' AND r.travel_date=?'; args.push(date); }
   const [rows] = await pool.execute(sql + ' ORDER BY r.travel_date,r.departure_time,r.id', args); res.json(rows);
 }));
